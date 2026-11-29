@@ -81,8 +81,8 @@ footer{padding:32px 0;color:var(--muted);font-size:.8rem}.footer-row{display:fle
 <div class="field"><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" required placeholder="Where can we reply?"></div>
 <div class="field"><label for="subject">What is your message about?</label><select id="subject" name="subject"><option>General enquiry</option><option>Personal session request</option><option>Question about the book</option><option>Spirituality and the Creator</option><option>Other</option></select></div>
 <div class="field"><label for="message">Your message</label><textarea id="message" name="message" required placeholder="Write your question or message here..."></textarea></div>
-<button class="button filled" type="submit" style="cursor:pointer;background:var(--gold);color:var(--bg)">Prepare message</button>
-<p class="form-note" id="formNote">The form will prepare an email in your mail app. The site owner’s contact email needs to be configured before messages can be sent directly from the website.</p>
+<button class="button filled" type="submit" style="cursor:pointer;background:var(--gold);color:var(--bg)">Send message</button>
+<p class="form-note" id="formNote" role="status" aria-live="polite">Your message will be delivered privately to the Decoding Hukum Telegram inbox.</p>
 </form></div></div></section>
 </main>
 <footer><div class="wrap footer-row"><span>© <span id="year"></span> Decoding Hukum</span><span class="tagline">Question. Explore. Understand.</span><a href="#home" style="color:var(--gold);text-decoration:none">Back to top ↑</a></div></footer>
@@ -92,6 +92,19 @@ const menu=document.getElementById("menu"),nav=document.getElementById("nav");
 menu.addEventListener("click",()=>{const open=nav.classList.toggle("open");menu.setAttribute("aria-expanded",String(open));});
 nav.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{nav.classList.remove("open");menu.setAttribute("aria-expanded","false");}));
 document.querySelectorAll('[data-subject]').forEach(a=>a.addEventListener("click",()=>{document.getElementById("subject").value=a.dataset.subject;}));
-document.getElementById("contactForm").addEventListener("submit",e=>{e.preventDefault();const note=document.getElementById("formNote");note.textContent="The form layout is ready. To activate message delivery, the site owner’s email address must be added to the website configuration.";});
+document.getElementById("contactForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const form=e.currentTarget,note=document.getElementById("formNote"),button=form.querySelector('button[type="submit"]');
+ const payload=Object.fromEntries(new FormData(form).entries());
+ button.disabled=true;button.textContent="Sending…";note.textContent="Sending your message securely…";
+ try{
+  const response=await fetch("/api/contact",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(result.error||"We could not send your message. Please try again.");
+  note.textContent="Thank you. Your message has been sent successfully. We’ll be in touch.";
+  form.reset();
+ }catch(error){note.textContent=error.message||"Something went wrong. Please try again later.";}
+ finally{button.disabled=false;button.textContent="Send message";}
+});
 </script>
 </body></html>
